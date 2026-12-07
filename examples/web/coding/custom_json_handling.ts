@@ -11,7 +11,8 @@ const valueSerializer = (value: unknown): unknown => {
     // if you would have put this in the `replacer` parameter of JSON.stringify, (e.x: JSON.stringify(obj, replacerFn))
     // it would have been an ISO string, but since we are serializing before `stringify`ing,
     // it will convert it before the `.toJSON()` method has been called
-    return value.getTime();
+    // a DateTime64 text value: ClickHouse 26.8+ reads a bare number as seconds
+    return value.toISOString().replace("T", " ").replace("Z", "");
   }
 
   if (typeof value === "bigint") {
@@ -53,7 +54,7 @@ await client.insert({
   table: tableName,
   values: [
     {
-      id: BigInt(250000000000000200),
+      id: BigInt("250000000000000200"), // a number literal this large would round
       dt: new Date(),
     },
   ],

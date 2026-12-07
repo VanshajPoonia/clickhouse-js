@@ -38,9 +38,10 @@ A custom `{ parse, stringify }` lets you plug in `JSONBig`,
 import { createClient } from "@clickhouse/client";
 
 const valueSerializer = (value: unknown): unknown => {
-  // Serialize Date as a UNIX millis number (instead of toJSON's ISO string)
+  // Serialize Date as a DateTime64 text value (instead of toJSON's ISO string).
+  // Do not send getTime(): ClickHouse 26.8+ reads a bare number as seconds.
   if (value instanceof Date) {
-    return value.getTime();
+    return value.toISOString().replace("T", " ").replace("Z", "");
   }
 
   // Serialize BigInt as a string so JSON.stringify won't throw
@@ -83,7 +84,7 @@ await client.insert({
   values: [
     {
       id: BigInt("250000000000000200"), // serialized as a string
-      dt: new Date(), // serialized as ms since epoch
+      dt: new Date(), // serialized as `YYYY-MM-DD hh:mm:ss.SSS` in UTC
     },
   ],
 });
